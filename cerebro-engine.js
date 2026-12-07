@@ -679,6 +679,8 @@
   }
   /** Recalcula md, máscara, hash e números de um doc (depois de ler ou de transcrever uma página). */
   function finalizaDoc(doc) {
+    // as páginas guardadas também saem mascaradas: CPF, cartão, senha e chave não ficam gravados nem no navegador
+    if (doc.pg) doc.pg = doc.pg.map(function (p) { return maskSensitive(p, SEMPRE).text; });
     var raw = doc.pg ? joinPdfPages(doc.pg, doc.transcritas) : String(doc.md || '');
     if (raw.length > MAX_MD) { raw = raw.slice(0, MAX_MD); if (doc.avisos.indexOf('Documento muito grande: só os primeiros 400 mil caracteres entram no cérebro.') < 0) doc.avisos.push('Documento muito grande: só os primeiros 400 mil caracteres entram no cérebro.'); }
     var masked = maskSensitive(raw, SEMPRE); // idempotente: texto já mascarado não muda
