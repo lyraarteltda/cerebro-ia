@@ -457,3 +457,6 @@ html.is-gate-checking .gate-checking-note { display: block; font: italic 400 22p
   .feedback-btn span, .feedback-btn .fb-label { display: none; }
   .plate-tab { min-height: 44px; padding: 4px 8px; }
 }
+
+/* o aviso usa a largura do texto (com left:50% o navegador só lhe dava metade da tela) */
+.toast { width: max-content; max-width: min(560px, calc(100vw - 32px)); }
