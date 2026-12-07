@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exclusão de dados — Cérebro IA — Maestros da IA</title>
+  <meta name="description" content="Peça a exclusão dos seus dados de membro (LGPD).">
+  <meta name="theme-color" content="#2b1f15">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f3ecdc'/%3E%3Cpath d='M7 18c-2-6 3-11 9-11s11 3 10 9c-1 4-4 6-8 6h-3c-4 0-7-1-8-4z' fill='%23e7cf9a' stroke='%232b1f15' stroke-width='1.6'/%3E%3Cpath d='M17 22l1 6' stroke='%232b1f15' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M11 13c2 1 3 3 2 5M16 10c-1 2 0 4 2 5M21 12c-2 1-2 3 0 5' fill='none' stroke='%239e2f27' stroke-width='1.3'/%3E%3C/svg%3E">
+</head>
+<body>
+  <main class="doc-page">
+    <nav class="doc-nav" aria-label="Navegação"><a href="index.html">← Voltar para a ferramenta</a><a href="about.html">Sobre</a><a href="privacy-policy.html">Privacidade</a></nav>
+    <article class="sheet">
+      <p class="sheet-kicker">Solicitar exclusão de dados (LGPD)</p>
+      <h1>Exclusão de dados</h1>
+      <p>Os documentos da sua empresa nunca saem do seu navegador para servidor nosso. O texto convertido, a chave e a sessão ficam no armazenamento deste navegador: para apagá-los, use <strong>Apagar meus dados deste navegador</strong>, no rodapé da ferramenta. O pedido abaixo trata dos dados de membro que ficam com a comunidade (o e-mail ou WhatsApp usado para conferir o acesso e as mensagens de feedback).</p>
+      <form id="deletion-form" novalidate>
+        <div class="form-group">
+          <label for="del-email">Seu e-mail cadastrado</label>
+          <input type="email" id="del-email" placeholder="seu@email.com" autocomplete="email" inputmode="email">
+        </div>
+        <div class="form-group">
+          <label for="del-phone">Seu WhatsApp (opcional)</label>
+          <input type="tel" id="del-phone" placeholder="11999999999" autocomplete="tel" inputmode="tel">
+        </div>
+        <div class="form-group">
+          <label for="del-reason">Motivo (opcional)</label>
+          <textarea id="del-reason" rows="4" maxlength="1000" placeholder="Se quiser, conte por que deseja excluir os seus dados."></textarea>
+        </div>
+        <button type="submit" id="del-submit" class="btn-primary">
+          <span class="btn-text">Enviar solicitação</span>
+          <span class="btn-loading" hidden>Enviando…</span>
+        </button>
+        <p id="del-error" class="error-message" role="alert" hidden></p>
+        <p id="del-success" class="success-message" role="status" hidden></p>
+      </form>
+      <p class="hint">O pedido é processado em até 15 dias úteis e você recebe a confirmação por e-mail. Dúvidas: contato@lyraarte.com</p>
+    </article>
+    <p class="doc-footer">Cérebro IA · Maestros da IA · <a href="about.html">Sobre</a><a href="privacy-policy.html">Privacidade</a></p>
+  </main>
+  <script src="config.js"></script>
+  <script src="data-deletion.js"></script>
+</body>
+</html>

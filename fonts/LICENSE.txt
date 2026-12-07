@@ -1,0 +1,5 @@
+Fontes sob a SIL Open Font License 1.1 (https://openfontlicense.org):
+- IM Fell English — Igino Marini (The Fell Types)
+- Alegreya Sans — Juan Pablo del Peral (Huerta Tipográfica)
+- Courier Prime — Alan Dague-Greene (Quote-Unquote Apps)
+Arquivos .woff2 (subconjunto latino) baixados do Google Fonts em 07/12/2026.

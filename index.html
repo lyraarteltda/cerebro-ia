@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cérebro IA — Maestros da IA</title>
+  <meta name="description" content="O segundo cérebro da sua empresa, pronto para o Claude Code: arraste os documentos e receba a pasta com o CLAUDE.md, uma área por pasta e a prova de que ele responde certo. Tudo lido no seu navegador.">
+  <meta name="theme-color" content="#2b1f15">
+  <script src="gate-bootstrap.js"></script>
+  <link rel="preload" href="fonts/im-fell-english-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/alegreya-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://gate.maestrosdaia.com">
+  <link rel="preload" href="https://gate.maestrosdaia.com/v1/membership-gate.js" as="script">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f3ecdc'/%3E%3Cpath d='M7 18c-2-6 3-11 9-11s11 3 10 9c-1 4-4 6-8 6h-3c-4 0-7-1-8-4z' fill='%23e7cf9a' stroke='%232b1f15' stroke-width='1.6'/%3E%3Cpath d='M17 22l1 6' stroke='%232b1f15' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M11 13c2 1 3 3 2 5M16 10c-1 2 0 4 2 5M21 12c-2 1-2 3 0 5' fill='none' stroke='%239e2f27' stroke-width='1.3'/%3E%3C/svg%3E">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.2 11.8 20 3m-3.2 3.2 2.6 2.6M14.6 8.4l2.2 2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4M15.5 16.5 20 12l-4.5-4.5M20 12H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.2h8.5A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V4m-4.5 4.5L12 4l4.5 4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5 9.5 17.5 19.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 48 40"><path d="M6 24C2 14 10 4 22 4s22 6 20 17c-1 6-6 9-12 9h-6c-8 0-15-1-18-6z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M27 30l2 8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M13 15c3 1 5 4 3 8M22 9c-2 3 0 6 3 7M31 12c-3 2-3 5 0 8M37 18c-3 0-5 2-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  </svg>
+
+  <!-- PORTARIA: verificação de membro (gate compartilhado em gate.maestrosdaia.com) -->
+  <div id="gate-screen" class="screen active">
+    <div class="gate">
+      <figure class="gate-plate" aria-hidden="true">
+        <p class="plate-number">Prancha I</p>
+        <div id="gate-brain" class="plate-art"></div>
+        <figcaption class="plate-caption"><em>Fig. 1</em> — O cérebro de uma empresa: cada lobo, uma área; o tronco, o <code>CLAUDE.md</code> que leva a pergunta até lá.</figcaption>
+      </figure>
+      <div class="sheet gate-sheet">
+        <p class="sheet-kicker">Atlas da empresa · Comunidade Maestros da IA</p>
+        <h1 class="gate-title">Cérebro IA</h1>
+        <p class="subtitle">O segundo cérebro da sua empresa, pronto para o Claude Code. Arraste os documentos (PDF, Word, planilhas, atas, transcrições) e receba a pasta organizada, com a prova de que ela responde certo. Os documentos são lidos aqui, no seu navegador.</p>
+        <p class="community-badge"><svg aria-hidden="true"><use href="#i-shield"/></svg>Exclusivo para membros da Comunidade Maestros da IA</p>
+
+        <form id="gate-form" class="gate-form" novalidate>
+          <p class="gate-checking-note" aria-live="polite">Conferindo o seu acesso…</p>
+          <div class="form-group">
+            <label for="gate-email">Seu e-mail cadastrado</label>
+            <input type="email" id="gate-email" placeholder="seu@email.com" autocomplete="email" inputmode="email">
+          </div>
+          <div class="form-group">
+            <label for="gate-phone">Seu WhatsApp (com DDD)</label>
+            <input type="tel" id="gate-phone" placeholder="11999999999" autocomplete="tel" inputmode="tel">
+          </div>
+          <p class="gate-or">Basta um dos dois.</p>
+          <button type="submit" id="gate-submit" class="btn-primary btn-wide">
+            <span class="btn-text">Verificar acesso</span>
+            <span class="btn-loading">Verificando…</span>
+          </button>
+          <p id="gate-error" class="error-message" role="alert"></p>
+        </form>
+
+        <p class="gate-footer">Ainda não é membro? <a href="https://comunidade.maestrosdaia.com" target="_blank" rel="noopener noreferrer">Conheça a Comunidade Maestros da IA</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAVE (BYOK): opcional — a leitura, a organização e o .zip funcionam sem ela -->
+  <div id="key-screen" class="screen">
+    <div class="keywrap">
+      <div class="sheet key-sheet">
+        <p class="sheet-kicker">Prancha de apoio · a sua chave</p>
+        <h2>A sua chave da OpenRouter (opcional)</h2>
+        <p class="subtitle">Sem chave, a ferramenta lê os documentos, oculta os dados sensíveis, acha cópias e monta a pasta com o índice pelos títulos e seções. Com a chave, a IA faz o fichamento de cada documento (fatos, regras e decisões com a citação conferida), acha as contradições, transcreve páginas escaneadas e roda a prova. A chave fica só neste navegador e vai direto para a OpenRouter.</p>
+
+        <div id="key-inputs" class="key-inputs"></div>
+
+        <div class="form-group">
+          <label for="key-model-select">Modelo que lê os documentos</label>
+          <select id="key-model-select" class="select"></select>
+          <p class="hint">Dá para trocar depois. Há modelos grátis no fim da lista.</p>
+        </div>
+
+        <div class="key-actions">
+          <button id="key-continue" class="btn-primary" type="button" disabled>Entrar com a chave</button>
+          <button id="key-skip" class="btn-secondary" type="button">Seguir sem chave</button>
+        </div>
+
+        <details class="key-info">
+          <summary>Como consigo uma chave da OpenRouter?</summary>
+          <div class="key-info-content">
+            <p>Entre em <strong>openrouter.ai/keys</strong>, crie uma conta e clique em <em>Create Key</em>. Uma chave alcança Claude, GPT, Gemini, DeepSeek e os modelos grátis.</p>
+            <p>Para a IA vão só trechos dos documentos, sem CPF, cartões, senhas, chaves, e-mails e telefones. Fichar 10 documentos costuma custar centavos de dólar nos modelos baratos. Os modelos grátis têm limite de uso por minuto e o provedor pode guardar o texto enviado.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- O ATLAS -->
+  <div id="app-screen" class="screen">
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-mark" aria-hidden="true"><use href="#i-brain"/></svg>
+        <div>
+          <p class="brand-name">Cérebro IA</p>
+          <p class="brand-sub">Atlas da empresa para o Claude Code</p>
+        </div>
+      </div>
+      <nav class="plates-nav" aria-label="Etapas">
+        <button type="button" class="plate-tab" data-step="1"><span class="roman">I</span><span class="tab-label">A empresa</span></button>
+        <button type="button" class="plate-tab" data-step="2"><span class="roman">II</span><span class="tab-label">Os documentos</span></button>
+        <button type="button" class="plate-tab" data-step="3"><span class="roman">III</span><span class="tab-label">O cérebro</span></button>
+        <button type="button" class="plate-tab" data-step="4"><span class="roman">IV</span><span class="tab-label">A prova</span></button>
+      </nav>
+      <div class="header-right">
+        <button id="manage-keys-btn" class="btn-chip" type="button"><svg aria-hidden="true"><use href="#i-key"/></svg><span id="key-chip-label">Chave e modelo</span></button>
+        <a class="btn-icon" href="about.html" title="Sobre o Cérebro IA" aria-label="Sobre o Cérebro IA"><svg aria-hidden="true"><use href="#i-help"/></svg></a>
+        <button id="logout-btn" class="btn-icon" type="button" title="Sair" aria-label="Sair"><svg aria-hidden="true"><use href="#i-exit"/></svg></button>
+      </div>
+    </header>
+
+    <main class="atlas">
+      <!-- PRANCHA I -->
+      <section id="step-1" class="plate" data-step-panel="1">
+        <header class="plate-head">
+          <p class="plate-number">Prancha I</p>
+          <h2>A empresa</h2>
+          <p class="plate-lede">Conte em um minuto quem é a empresa e em que áreas ela se divide. Isso vira o começo do CLAUDE.md principal, o arquivo que o Claude Code lê em toda conversa.</p>
+        </header>
+        <div class="plate-grid">
+          <form id="empresa-form" class="sheet form-sheet" novalidate>
+            <div class="form-group">
+              <label for="emp-nome">Nome da empresa</label>
+              <input id="emp-nome" type="text" maxlength="80" placeholder="Ex.: Clínica Bem-Estar" autocomplete="organization">
+            </div>
+            <div class="form-group">
+              <label for="emp-faz">O que a empresa faz</label>
+              <textarea id="emp-faz" rows="2" maxlength="300" placeholder="Ex.: Clínica multiprofissional (clínico geral, fisioterapia e ultrassom) em Campinas/SP."></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="emp-publico">Para quem</label>
+                <input id="emp-publico" type="text" maxlength="200" placeholder="Ex.: pacientes particulares e de convênio">
+              </div>
+              <div class="form-group">
+                <label for="emp-tom">Tom de voz</label>
+                <input id="emp-tom" type="text" maxlength="120" placeholder="Ex.: acolhedor e direto">
+              </div>
+            </div>
+            <fieldset class="form-group areas-field">
+              <legend>Áreas da empresa (cada uma vira uma pasta)</legend>
+              <div id="areas-chips" class="chips" role="group" aria-label="Áreas"></div>
+              <div class="area-add">
+                <label class="sr-only" for="area-nova">Outra área</label>
+                <input id="area-nova" type="text" maxlength="30" placeholder="Outra área (ex.: Expedição)">
+                <button id="area-add-btn" class="btn-secondary" type="button">Incluir</button>
+              </div>
+              <p class="hint">Marque só as áreas que têm documentos. Dá para mudar depois.</p>
+            </fieldset>
+            <div class="form-group">
+              <label for="emp-regras">Regras da casa (uma por linha)</label>
+              <textarea id="emp-regras" rows="3" maxlength="1500" placeholder="Ex.: Nunca informe diagnóstico por WhatsApp."></textarea>
+              <p class="hint">Entram no CLAUDE.md principal e valem para toda resposta.</p>
+            </div>
+            <p id="emp-erro" class="error-message" role="alert"></p>
+            <div class="form-actions">
+              <button id="emp-seguir" class="btn-primary" type="submit">Seguir para os documentos</button>
+            </div>
+          </form>
+          <aside class="sheet aside-sheet">
+            <p class="sheet-kicker">Atalhos</p>
+            <h3>Ver com um exemplo</h3>
+            <p>Uma clínica fictícia com 9 documentos de verdade: PDF escaneado, Word, planilha, ata de reunião, página de perguntas, transcrição de treinamento e uma cópia repetida. Tem contradições e dados sensíveis de propósito.</p>
+            <button id="exemplo-btn" class="btn-secondary btn-wide" type="button">Carregar o exemplo da clínica</button>
+            <hr class="rule">
+            <h3>Reabrir um cérebro</h3>
+            <p>Já montou antes? Escolha o .zip que a ferramenta gerou. Ele guarda o estado: é só somar os documentos novos.</p>
+            <label class="btn-secondary btn-wide file-btn" for="reabrir-input">Escolher o .zip do cérebro</label>
+            <input id="reabrir-input" class="file-input" type="file" accept=".zip,application/zip">
+            <p id="reabrir-status" class="hint" role="status"></p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- PRANCHA II -->
+      <section id="step-2" class="plate" data-step-panel="2" hidden>
+        <header class="plate-head">
+          <p class="plate-number">Prancha II</p>
+          <h2>Os documentos</h2>
+          <p class="plate-lede">Arraste os arquivos ou a pasta inteira. Cada documento vira texto limpo aqui no navegador; CPF, cartões, senhas e chaves são ocultados antes de qualquer coisa.</p>
+        </header>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-describedby="drop-help">
+          <svg aria-hidden="true"><use href="#i-up"/></svg>
+          <p class="drop-title">Solte aqui os documentos ou a pasta</p>
+          <p id="drop-help" class="drop-help">PDF (inclusive escaneado), Word .docx, planilhas .xlsx e .csv, apresentações .pptx, textos .txt e .md, páginas .html, transcrições .vtt e .srt, fotos de documentos .jpg e .png, ou um .zip com tudo.</p>
+          <div class="drop-actions">
+            <label class="btn-secondary file-btn" for="files-input">Escolher arquivos</label>
+            <input id="files-input" class="file-input" type="file" multiple>
+            <label class="btn-secondary file-btn" for="folder-input">Escolher uma pasta</label>
+            <input id="folder-input" class="file-input" type="file" webkitdirectory multiple>
+          </div>
+          <p id="drop-status" class="drop-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div id="docs-summary" class="summary-bar" hidden></div>
+
+        <div id="ocr-box" class="sheet ocr-box" hidden>
+          <div class="ocr-text">
+            <h3>Páginas escaneadas</h3>
+            <p id="ocr-desc">Estas páginas são imagens: não têm texto para ler. Um modelo de leitura de imagem transcreve cada uma (confira depois os números e nomes).</p>
+          </div>
+          <div class="ocr-controls">
+            <div class="form-group">
+              <label for="vision-model-select">Modelo que lê as imagens</label>
+              <select id="vision-model-select" class="select"></select>
+            </div>
+            <button id="ocr-btn" class="btn-primary" type="button">Transcrever as páginas</button>
+            <button id="ocr-stop" class="btn-secondary" type="button" hidden>Parar</button>
+          </div>
+          <p id="ocr-status" class="hint" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="docs-table-wrap">
+          <table id="docs-table" class="docs-table" hidden>
+            <caption class="sr-only">Documentos lidos</caption>
+            <thead><tr><th scope="col">Documento</th><th scope="col">Área</th><th scope="col">O que a leitura achou</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="docs-body"></tbody>
+          </table>
+        </div>
+        <p id="docs-empty" class="empty-note">Nenhum documento ainda.</p>
+        <div class="form-actions">
+          <button id="docs-voltar" class="btn-secondary" type="button">Voltar</button>
+          <button id="docs-seguir" class="btn-primary" type="button" disabled>Montar o cérebro</button>
+        </div>
+      </section>
+
+      <!-- PRANCHA III -->
+      <section id="step-3" class="plate" data-step-panel="3" hidden>
+        <header class="plate-head">
+          <p class="plate-number">Prancha III</p>
+          <h2>O cérebro</h2>
+          <p class="plate-lede">A pasta que o Claude Code vai usar. O CLAUDE.md da raiz carrega em toda conversa e aponta a área; o CLAUDE.md de cada área só carrega quando o Claude abre um arquivo dela.</p>
+        </header>
+
+        <div class="brain-row">
+          <figure class="sheet brain-figure">
+            <div id="brain-plate" class="plate-art big"></div>
+            <figcaption class="plate-caption"><em>Fig. 2</em> — <span id="brain-caption">Os lobos são as áreas; a cor mais forte, mais documentos.</span></figcaption>
+          </figure>
+          <div class="sheet fich-sheet">
+            <h3>Fichamento com IA</h3>
+            <p id="fich-desc">A IA lê cada documento e devolve os fatos, as regras, os termos e as decisões, cada um com o trecho copiado do documento. A ferramenta confere cada trecho: o que não estiver no documento é descartado.</p>
+            <div class="fich-controls">
+              <p class="model-line">Modelo: <strong id="fich-model">—</strong> <button id="fich-model-change" class="link-btn" type="button">trocar</button></p>
+              <button id="fich-btn" class="btn-primary" type="button">Fichar os documentos</button>
+              <button id="fich-stop" class="btn-secondary" type="button" hidden>Parar</button>
+            </div>
+            <div id="fich-progress" class="progress" hidden><div id="fich-bar" class="progress-bar"></div></div>
+            <p id="fich-status" class="hint" role="status" aria-live="polite"></p>
+            <ul id="fich-list" class="fich-list"></ul>
+          </div>
+        </div>
+
+        <div id="checks" class="checks"></div>
+
+        <div class="tree-row">
+          <div class="sheet tree-sheet">
+            <h3>A pasta</h3>
+            <ul id="tree" class="tree" role="tree" aria-label="Arquivos do cérebro"></ul>
+          </div>
+          <div class="sheet preview-sheet">
+            <div class="preview-head">
+              <h3 id="preview-title">CLAUDE.md</h3>
+              <button id="preview-copy" class="btn-chip" type="button"><svg aria-hidden="true"><use href="#i-copy"/></svg>Copiar</button>
+            </div>
+            <pre id="preview" class="preview" tabindex="0"></pre>
+          </div>
+        </div>
+
+        <div class="sheet downloads">
+          <h3>Levar o cérebro</h3>
+          <div class="options">
+            <label class="check"><input id="opt-agents" type="checkbox"> Também gerar AGENTS.md (Codex, Cursor e outros agentes)</label>
+            <label class="check"><input id="opt-contatos" type="checkbox"> Ocultar também e-mails e telefones nos arquivos</label>
+          </div>
+          <div class="download-actions">
+            <button id="dl-zip" class="btn-primary" type="button"><svg aria-hidden="true"><use href="#i-down"/></svg>Baixar a pasta (.zip)</button>
+            <button id="dl-projetos" class="btn-secondary" type="button">Pacote para Projetos (claude.ai, ChatGPT, Gemini)</button>
+            <button id="dl-relatorio" class="btn-secondary" type="button">Relatório (.html)</button>
+          </div>
+          <p class="hint">Descompacte e abra o Claude Code dentro da pasta. O .zip guarda o estado em <code>.cerebro/estado.json</code> para reabrir e alimentar depois.</p>
+        </div>
+        <div class="form-actions">
+          <button id="brain-voltar" class="btn-secondary" type="button">Voltar aos documentos</button>
+          <button id="brain-seguir" class="btn-primary" type="button">Seguir para a prova</button>
+        </div>
+      </section>
+
+      <!-- PRANCHA IV -->
+      <section id="step-4" class="plate" data-step-panel="4" hidden>
+        <header class="plate-head">
+          <p class="plate-number">Prancha IV</p>
+          <h2>A prova</h2>
+          <p class="plate-lede">Perguntas que a equipe faria, tiradas dos documentos. Um modelo que vê só os CLAUDE.md escolhe os arquivos (como o Claude Code faz) e outro responde citando o trecho. A ferramenta confere a citação e se o arquivo é o certo.</p>
+        </header>
+        <div class="prova-row">
+          <div class="sheet">
+            <h3>As perguntas</h3>
+            <ol id="perguntas" class="perguntas"></ol>
+            <div class="form-group">
+              <label for="perguntas-proprias">Perguntas da sua equipe (uma por linha, opcional)</label>
+              <textarea id="perguntas-proprias" rows="3" maxlength="3000" placeholder="Ex.: Vocês aceitam Amil?"></textarea>
+            </div>
+            <div class="fich-controls">
+              <button id="prova-btn" class="btn-primary" type="button">Rodar a prova</button>
+              <button id="prova-stop" class="btn-secondary" type="button" hidden>Parar</button>
+            </div>
+            <p id="prova-status" class="hint" role="status" aria-live="polite"></p>
+          </div>
+          <figure class="sheet brain-figure">
+            <div id="prova-plate" class="plate-art big"></div>
+            <figcaption class="plate-caption"><em>Fig. 3</em> — Do tronco (o <code>CLAUDE.md</code>) até o lobo: o caminho de cada pergunta.</figcaption>
+          </figure>
+        </div>
+        <div id="prova-score" class="score" hidden></div>
+        <ol id="prova-results" class="results"></ol>
+        <div id="conserto-box" class="sheet conserto" hidden>
+          <h3>Consertar o índice e repetir</h3>
+          <p id="conserto-desc">Quando o roteador não chega ao arquivo certo, a culpa costuma ser a linha do índice. A IA reescreve só as linhas dos documentos que falharam (em termos gerais, sem copiar as perguntas) e a prova roda de novo com as MESMAS perguntas.</p>
+          <button id="conserto-btn" class="btn-primary" type="button">Consertar e repetir a prova</button>
+        </div>
+        <div class="form-actions">
+          <button id="prova-voltar" class="btn-secondary" type="button">Voltar ao cérebro</button>
+          <button id="prova-zip" class="btn-primary" type="button"><svg aria-hidden="true"><use href="#i-down"/></svg>Baixar a pasta (.zip)</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Cérebro IA · Maestros da IA · Os seus documentos são lidos só neste navegador.</p>
+      <p class="footer-links"><a href="privacy-policy.html">Privacidade</a><a href="data-deletion.html">Exclusão de dados</a><a href="about.html">Sobre</a><button id="wipe-btn" class="link-btn" type="button">Apagar meus dados deste navegador</button></p>
+    </footer>
+  </div>
+
+  <!-- Chave e modelo -->
+  <div id="key-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" hidden>
+    <div class="modal-overlay"></div>
+    <div class="modal-box sheet">
+      <div class="modal-head">
+        <h3 id="key-modal-title">Chave e modelo</h3>
+        <button id="modal-close" class="btn-icon" type="button" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="modal-key-inputs" class="key-inputs"></div>
+      <div class="form-group">
+        <label for="model-select-modal">Modelo que lê os documentos</label>
+        <select id="model-select-modal" class="select"></select>
+      </div>
+      <div class="modal-actions">
+        <button id="modal-save" class="btn-primary" type="button">Pronto</button>
+        <button id="modal-clear" class="btn-danger" type="button">Apagar a chave deste navegador</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Texto convertido de um documento -->
+  <div id="doc-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="doc-modal-title" hidden>
+    <div class="modal-overlay"></div>
+    <div class="modal-box sheet doc-box">
+      <div class="modal-head">
+        <h3 id="doc-modal-title">Documento</h3>
+        <button id="doc-modal-close" class="btn-icon" type="button" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <p id="doc-modal-meta" class="hint"></p>
+      <pre id="doc-modal-text" class="preview" tabindex="0"></pre>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="cerebro-engine.js"></script>
+  <script src="config.js"></script>
+  <script src="kill-switch.js"></script>
+  <script src="rate-limiter.js"></script>
+  <script src="https://gate.maestrosdaia.com/v1/membership-gate.js"></script>
+  <script src="api-key-manager.js"></script>
+  <script src="feedback-widget.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+[build]
+  publish = "/"
+
+# CSP estrita (deployment.md → "Strict script-src" e "Strict style-src", COR-063):
+# nenhum script ou estilo inline. O navegador só fala com o n8n (login, feedback,
+# exclusão) e com a OpenRouter (fichamento, prova e transcrição, com a chave do próprio
+# membro). Os documentos são lidos no navegador; o pdf.js é servido por este site
+# (script e worker 'self') e roda sem eval nem WebAssembly (decodificadores em JS).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    X-XSS-Protection = "0"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://gate.maestrosdaia.com; style-src 'self'; connect-src 'self' https://n8n.srv1268751.hstgr.cloud https://openrouter.ai; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+# O pdf.js é módulo ES: precisa do tipo JavaScript.
+[[headers]]
+  for = "/vendor/pdfjs/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+    Cache-Control = "public, max-age=86400"
+
+# Os documentos do exemplo são lidos pelo próprio leitor; servidos como dado, nunca como página.
+[[headers]]
+  for = "/samples/*"
+  [headers.values]
+    Content-Type = "application/octet-stream"
+    Content-Disposition = "attachment"
+    Cache-Control = "public, max-age=3600"
+
+# Site estático de várias páginas — sem catch-all de SPA. Caminho desconhecido = 404 de verdade (COR-023).
+[[redirects]]
+  from = "/.git/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.env*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.security/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.circle/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# Documentação do repositório não é conteúdo do site (deployment.md).
+[[redirects]]
+  from = "/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/DEPLOY.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404.html"
+  status = 404
+  force = true

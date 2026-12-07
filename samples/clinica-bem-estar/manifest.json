@@ -1,0 +1,65 @@
+{
+  "empresa": {
+    "nome": "Clínica Bem-Estar",
+    "oQueFaz": "Clínica multiprofissional (clínico geral, fisioterapia e ultrassom) em Campinas/SP.",
+    "publico": "Pacientes particulares e de convênio.",
+    "tom": "Acolhedor e direto.",
+    "regras": [
+      "Nunca informe diagnóstico por WhatsApp.",
+      "Preço e prazo só a partir dos documentos; na dúvida, diga que vai confirmar com a recepção."
+    ],
+    "areas": [
+      "Atendimento",
+      "Financeiro",
+      "Operações",
+      "Pessoas"
+    ]
+  },
+  "arquivos": [
+    {
+      "nome": "tabela-de-precos-2026.xlsx",
+      "tipo": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "area": "Financeiro"
+    },
+    {
+      "nome": "politica-de-remarcacao-escaneada.pdf",
+      "tipo": "application/pdf",
+      "area": "Atendimento"
+    },
+    {
+      "nome": "faq-pacientes.html",
+      "tipo": "text/html",
+      "area": "Atendimento"
+    },
+    {
+      "nome": "ata-reuniao-2026-11-28.txt",
+      "tipo": "text/plain",
+      "area": ""
+    },
+    {
+      "nome": "manual-de-atendimento.docx",
+      "tipo": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "area": "Atendimento"
+    },
+    {
+      "nome": "processo-de-agendamento.md",
+      "tipo": "text/markdown",
+      "area": "Atendimento"
+    },
+    {
+      "nome": "processo-de-agendamento-copia.md",
+      "tipo": "text/markdown",
+      "area": "Atendimento"
+    },
+    {
+      "nome": "treinamento-equipe-2026-10.vtt",
+      "tipo": "text/vtt",
+      "area": "Pessoas"
+    },
+    {
+      "nome": "protocolo-de-higienizacao.pdf",
+      "tipo": "application/pdf",
+      "area": "Operações"
+    }
+  ]
+}
