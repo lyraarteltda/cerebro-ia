@@ -500,7 +500,7 @@
     var alvos = S.docs.filter(function (d) { return !d.duplicadoDe && !d.semTexto; });
     var feitos = alvos.filter(function (d) { return d.fich; }).length;
     var btn = $('#fich-btn');
-    btn.textContent = feitos && feitos < alvos.length ? 'Fichar os ' + (alvos.length - feitos) + ' que faltam' : (feitos === alvos.length && feitos ? 'Fichar tudo de novo' : 'Fichar os documentos');
+    btn.textContent = feitos && feitos < alvos.length ? (alvos.length - feitos === 1 ? 'Fichar o que falta' : 'Fichar os ' + (alvos.length - feitos) + ' que faltam') : (feitos === alvos.length && feitos ? 'Fichar tudo de novo' : 'Fichar os documentos');
     var desc = $('#fich-desc');
     desc.textContent = temChave()
       ? 'A IA lê cada documento e devolve os fatos, as regras, os termos e as decisões, cada um com o trecho copiado do documento. A ferramenta confere cada trecho: o que não estiver no documento é descartado. Depois ela procura contradições entre os documentos.'
@@ -777,8 +777,8 @@
     desenhaPrancha($('#prova-plate'), b, ult ? ult.resultados.map(function (x) { return { areaSlug: areaDaRota(x, b), ok: respostaBoa(x) }; }) : null);
     renderResultados();
   }
-  // ✓ só para a resposta com fonte conferida e sem contradição conhecida (gerada: certa; da equipe: com fonte)
-  function respostaBoa(x) { return (x.av.veredito === 'certa' || x.av.veredito === 'fonte' || (!x.q.esperado && x.av.veredito === 'certa')) && !x.av.contradicao; }
+  // Na prancha, ✓ acompanha o veredito verde da lista (gerada: certa; da equipe: com fonte conferida); o resto é ✗.
+  function respostaBoa(x) { return x.av.veredito === 'certa' || x.av.veredito === 'fonte'; }
   function areaDaRota(x, b) {
     var p = (x.resp && x.resp.arquivo) || (x.rota && x.rota[0]) || (x.q.esperado && x.q.esperado.path) || '';
     var m = /^areas\/([^/]+)\//.exec(p); return m ? m[1] : '';

@@ -266,7 +266,7 @@ html.is-gate-checking .gate-checking-note { display: block; font: italic 400 22p
 .conflicts { grid-column: 1 / -1; }
 .conflict { border-left: 4px solid var(--artery); padding: 8px 12px; margin: 8px 0; background: #fffdf8; }
 .conflict q { quotes: '“' '”'; font-style: italic; }
-.conflict .src { font-family: var(--f-mono); font-size: 15px; color: var(--sepia); word-break: break-all; }
+.conflict .src { font-family: var(--f-mono); font-size: 15px; color: var(--sepia); overflow-wrap: anywhere; }
 .descartado { color: var(--sepia); }
 .descartado s { text-decoration-thickness: 2px; text-decoration-color: var(--artery); }
 .tree-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s4); margin-bottom: var(--s4); align-items: start; }
@@ -281,7 +281,7 @@ html.is-gate-checking .gate-checking-note { display: block; font: italic 400 22p
 .tree svg { width: 18px; height: 18px; color: var(--sepia); }
 .tree .size { margin-left: auto; color: var(--sepia); font-size: 14px; white-space: nowrap; }
 .preview-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s2); }
-.preview-head h3 { font-size: 22px; font-family: var(--f-mono); word-break: break-all; margin: 0; }
+.preview-head h3 { font-size: 22px; font-family: var(--f-mono); overflow-wrap: anywhere; margin: 0; }
 .preview { margin: 0; max-height: 560px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 400 15px/1.5 var(--f-mono); background: #fffdf8; border: 1px solid var(--rule); padding: var(--s2); color: var(--ink); }
 .downloads { margin-bottom: var(--s3); }
 .download-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0; }
@@ -290,7 +290,7 @@ html.is-gate-checking .gate-checking-note { display: block; font: italic 400 22p
 .prova-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s4); align-items: start; margin-bottom: var(--s4); }
 .perguntas { margin: 0 0 var(--s3); padding-left: 1.4em; max-height: 420px; overflow-y: auto; }
 .perguntas li { padding: 4px 0; font-size: 17px; }
-.perguntas .src { display: block; font: 400 14px/1.3 var(--f-mono); color: var(--sepia); word-break: break-all; }
+.perguntas .src { display: block; font: 400 14px/1.3 var(--f-mono); color: var(--sepia); overflow-wrap: anywhere; }
 .score { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s2); margin-bottom: var(--s3); }
 .score .check-card .big { font-size: 40px; }
 .score > .hint { grid-column: 1 / -1; margin: 0; }
@@ -307,7 +307,7 @@ html.is-gate-checking .gate-checking-note { display: block; font: italic 400 22p
 .result .verdict + .verdict { margin-left: 6px; }
 .v-nao_achou .verdict, .v-inventou .verdict { background: var(--artery-soft); color: var(--artery-dark); }
 .result p { margin: 4px 0; font-size: 17px; }
-.result .src { font-family: var(--f-mono); font-size: 15px; color: var(--sepia); word-break: break-all; }
+.result .src { font-family: var(--f-mono); font-size: 15px; color: var(--sepia); overflow-wrap: anywhere; }
 .result blockquote { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--rule-strong); font: italic 400 18px/1.45 var(--f-plate); color: var(--ink); }
 .qmark { font-weight: 700; }
 .qmark.ok { color: var(--sage-ink); }
