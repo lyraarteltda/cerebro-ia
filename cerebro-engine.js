@@ -77,6 +77,18 @@
     h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   }
+  /**
+   * Identidade do arquivo de origem, pelos BYTES. Não muda com a transcrição de páginas, com o fichamento
+   * nem ao reabrir o .zip (o texto guardado no .zip ganha título e pode sair com contatos ocultos; o hash
+   * do texto muda, o do arquivo não). É por ela que "o mesmo arquivo arrastado de novo" é reconhecido (COR-117).
+   */
+  function hashBytes(u8) {
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0, n = u8.length; i < n; i++) { var b = u8[i]; h1 = Math.imul(h1 ^ b, 2654435761); h2 = Math.imul(h2 ^ b, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + '.' + u8.length.toString(36);
+  }
   function hoje() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function dataBR(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(iso || ''); }
@@ -321,6 +333,13 @@
       var indent = ilvl ? new Array(parseInt(ilvl[1], 10) + 1).join('  ') : '';
       var ordered = numId && numbering && numbering[numId[1]] === 'ordered';
       return indent + (ordered ? '1. ' : '- ') + texto;
+    }
+    // lista pelo ESTILO do parágrafo (a numeração mora no estilo, não no parágrafo): "List Bullet", "List Number",
+    // "Com marcadores", "Numerada" e as variações com nível (2, 3…)
+    if (style) {
+      var ls = semAcento(style[1]).toLowerCase().replace(/[\s_-]+/g, '');
+      var lm = /^(listbullet|commarcadores|listacommarcadores)(\d)?$/.exec(ls), ln = /^(listnumber|numerada|listanumerada|comnumeracao)(\d)?$/.exec(ls);
+      if (lm || ln) return new Array(parseInt((lm || ln)[2] || '1', 10)).join('  ') + (ln ? '1. ' : '- ') + texto;
     }
     return texto;
   }
@@ -667,7 +686,7 @@
     } else return Promise.reject(Object.assign(new Error(motivoNaoLido(kind, name)), { naoLido: true, kind: kind }));
     return p.then(function (res) {
       var doc = { id: 'd' + hash53(name + ':' + u8.length + ':' + Math.random()).slice(0, 9), nome: String(name).replace(/^.*\//, ''), caminhoOriginal: String(name), kind: kind,
-        area: '', avisos: [], escaneadas: [], transcritas: {}, fich: null, descartados: [], lidoEm: hoje() };
+        area: '', avisos: [], escaneadas: [], transcritas: {}, fich: null, descartados: [], lidoEm: hoje(), hashFonte: hashBytes(u8) };
       if (opts._aviso) doc.avisos.push(opts._aviso);
       if (typeof res === 'object' && res && res.pages) {
         doc.pg = res.pages.map(function (x) { return limpaTexto(x); });
@@ -687,7 +706,9 @@
     doc.md = masked.text;
     doc.sensiveis = contaSensiveis(doc.md);  // e-mails, telefones e CNPJ (ficam nos arquivos)
     doc.ocultados = contaOcultos(doc.md);    // contado pelos marcadores: não se perde ao refazer
-    var plain = doc.md.replace(/<!--[\s\S]*?-->/g, ' ');
+    // O aviso "_(página sem texto: escaneada…)_" não é texto do documento: se contasse, toda página escaneada
+    // teria as mesmas 7 "palavras" e o mesmo hash, e duas fotos diferentes sairiam como cópia uma da outra (COR-121).
+    var plain = doc.md.replace(/<!--[\s\S]*?-->/g, ' ').replace(/_\(página sem texto:[^)]*\)_/g, ' ');
     doc.palavras = (plain.match(/[\p{L}\p{N}]+/gu) || []).length;
     doc.tokens = tokens(doc.md);
     doc.hash = hash53(normText(plain));
@@ -700,7 +721,9 @@
     if (doc.kind === 'xlsx' || doc.kind === 'csv') return tituloDoNome(doc.nome); // o nome da aba ("Serviços") diz pouco
     var m = /^#{1,2}\s+(.{3,90})$/m.exec(doc.md || '');
     var t = m ? m[1].replace(/^Planilha:\s*/, '').replace(/^Slide \d+:\s*/, '').trim() : '';
-    if (t && !/^\[?\d+[:.]?\d*\]?$/.test(t)) return clip(t, 90);
+    // "1. Antes de enviar" é a primeira SEÇÃO de um documento cujo título ficou no cabeçalho repetido das páginas:
+    // o nome do arquivo diz mais.
+    if (t && !/^\[?\d+[:.]?\d*\]?$/.test(t) && !/^\d{1,2}[.)]\s/.test(t)) return clip(t, 90);
     return tituloDoNome(doc.nome);
   }
   function anoMaisRecente(text) {
@@ -712,15 +735,38 @@
     while ((m = re.exec(md || '')) && out.length < (max || 12)) { var t = m[1].replace(/^Planilha:\s*/, '').trim(); if (t && out.indexOf(t) < 0) out.push(clip(t, 70)); }
     return out;
   }
+  /**
+   * Marca as cópias: mesmo arquivo de origem (bytes) ou mesmo texto. Uma cópia que veio de um cérebro
+   * reaberto não tem texto (ela ficou fora do .zip): continua cópia enquanto o original estiver na lista (COR-117).
+   */
   function marcaDuplicados(docs) {
-    var seen = {};
+    var porTexto = {}, porFonte = {}, ids = {};
+    docs.forEach(function (d) { ids[d.id] = true; });
     docs.forEach(function (d) {
       d.duplicadoDe = null;
-      if (d.semTexto || !d.hash) return;
-      if (seen[d.hash]) d.duplicadoDe = seen[d.hash];
-      else seen[d.hash] = d.id;
+      if (d.copiaFixa && ids[d.copiaFixa] && d.copiaFixa !== d.id) { d.duplicadoDe = d.copiaFixa; return; }
+      var chaves = [];
+      if (!d.semTexto && d.hash) chaves.push(d.hash);
+      if (d.hashSalvo && chaves.indexOf(d.hashSalvo) < 0) chaves.push(d.hashSalvo);
+      var dono = d.hashFonte && porFonte[d.hashFonte];
+      for (var i = 0; i < chaves.length && !dono; i++) dono = porTexto[chaves[i]];
+      if (dono) { d.duplicadoDe = dono; return; }
+      if (d.hashFonte) porFonte[d.hashFonte] = d.id;
+      chaves.forEach(function (k) { porTexto[k] = d.id; });
     });
     return docs;
+  }
+  /**
+   * É a mesma versão do mesmo arquivo? Mesmos bytes, ou mesmo texto (o lido agora ou o que estava guardado
+   * no .zip). Documento sem texto (página escaneada ainda não transcrita) só conta pelos bytes: o "texto"
+   * de dois escaneados diferentes é igual (vazio).
+   */
+  function mesmaVersao(a, b) {
+    if (!a || !b) return false;
+    if (a.hashFonte && b.hashFonte && a.hashFonte === b.hashFonte) return true;
+    function textos(d) { var t = []; if (!d.semTexto && d.hash) t.push(d.hash); if (d.hashSalvo) t.push(d.hashSalvo); return t; }
+    var ta = textos(a), tb = textos(b);
+    return ta.some(function (x) { return tb.indexOf(x) >= 0; });
   }
 
   // ───────────────────────── áreas
@@ -964,10 +1010,12 @@
   }
 
   // ───────────────────────── montagem do cérebro
+  /** O documento vira arquivo no cérebro? Cópia fica de fora; sem texto só entra se tiver página escaneada (a transcrever). */
+  function vaiProCerebro(d) { return !!d && !d.duplicadoDe && !(d.semTexto && !(d.escaneadas || []).length); }
   function slugsDosDocs(state) {
     var porArea = {}, taken = {};
     state.docs.forEach(function (d) {
-      if (d.duplicadoDe || d.semTexto && !(d.escaneadas || []).length) return;
+      if (!vaiProCerebro(d)) return;
       var a = d.area || 'geral';
       taken[a] = taken[a] || {};
       d.slug = uniqueSlug(slugify((d.fich && d.fich.titulo) || d.titulo || d.nome, 60), taken[a]);
@@ -1141,7 +1189,7 @@
       contradicoesConferidas: !!state.contradicoesConferidas,
       perguntasProprias: (state.perguntasProprias || []).slice(0, 40),
       docs: state.docs.map(function (d) {
-        return { id: d.id, nome: d.nome, kind: d.kind, area: d.area, path: d.path || '', hash: d.hash, paginas: d.paginas || 0,
+        return { id: d.id, nome: d.nome, kind: d.kind, area: d.area, path: d.path || '', hash: d.hashSalvo || d.hash, hashFonte: d.hashFonte || '', paginas: d.paginas || 0,
           transcritas: d.transcritas || {}, escaneadas: d.escaneadas || [], fich: d.fich, descartados: d.descartados || [],
           ocultados: d.ocultados || {}, sensiveis: d.sensiveis || {}, avisos: d.avisos || [], duplicadoDe: d.duplicadoDe || null, lidoEm: d.lidoEm || '' };
       })
@@ -1229,8 +1277,32 @@
    * Nota de uma resposta, sem IA: a citação existe no arquivo citado? é o arquivo certo
    * (ou um que também tem o trecho esperado)? os números da resposta esperada aparecem?
    */
-  function avaliaResposta(q, rota, resp, textoPorPath) {
-    var r = { rotaCerta: null, citacaoConferida: false, veredito: 'nao_achou', motivo: '' };
+  /**
+   * O trecho citado na resposta é um dos lados de uma contradição já conferida? Então outro documento
+   * diz diferente, e a ferramenta sabe disso: a resposta não pode sair como "certa" sem o aviso (COR-119).
+   */
+  function contradicaoDaResposta(resp, path, state) {
+    var cs = (state && state.contradicoes) || [];
+    if (!cs.length || !resp || !resp.citacao || !path) return null;
+    var doc = (state.docs || []).filter(function (d) { return d.path === path; })[0];
+    if (!doc) return null;
+    var q = normText(resp.citacao), alvo = normText(resp.citacao + ' ' + (resp.resposta || ''));
+    if (q.length < 8) return null;
+    for (var i = 0; i < cs.length; i++) {
+      var lados = [[cs[i].a, cs[i].b], [cs[i].b, cs[i].a]];
+      for (var j = 0; j < 2; j++) {
+        var meu = lados[j][0], outro = lados[j][1];
+        if (!meu || !outro || meu.docId !== doc.id) continue;
+        var m = normText(meu.citacao);
+        if (m.length < 8) continue;
+        var comum = (alvo.indexOf(m) !== -1 || m.indexOf(q) !== -1) ? Math.min(m.length, q.length) : lcsSubstringLen(q, m);
+        if (comum >= Math.max(12, Math.floor(Math.min(q.length, m.length) * 0.6))) return { tema: cs[i].tema, outroNome: outro.docNome, outraCitacao: outro.citacao };
+      }
+    }
+    return null;
+  }
+  function avaliaResposta(q, rota, resp, textoPorPath, state) {
+    var r = { rotaCerta: null, citacaoConferida: false, veredito: 'nao_achou', motivo: '', contradicao: null };
     var arquivos = rota || [];
     if (q.esperado) r.rotaCerta = arquivos.indexOf(q.esperado.path) >= 0;
     if (!resp || !resp.resposta || /n[aã]o encontrei/i.test(resp.resposta)) {
@@ -1241,15 +1313,24 @@
     var hay = path ? normText(textoPorPath[path]) : '';
     r.citacaoConferida = !!(resp.citacao && hay && citacaoExiste(resp.citacao, hay));
     if (!r.citacaoConferida) { r.veredito = 'inventou'; r.motivo = 'O trecho citado não está no arquivo indicado.'; return r; }
-    if (!q.esperado) { r.veredito = 'certa'; r.motivo = 'Resposta com fonte conferida em ' + path + '.'; return r; }
+    r.contradicao = contradicaoDaResposta(resp, path, state);
+    var aviso = r.contradicao ? ' Atenção: os documentos discordam sobre "' + r.contradicao.tema + '" — ' + r.contradicao.outroNome + ' diz: "' + clip(r.contradicao.outraCitacao, 160) + '". Resolva em base/contradicoes.md.' : '';
+    if (!q.esperado) {
+      // Pergunta da equipe: não há resposta esperada. A ferramenta confere a FONTE, não se a resposta está certa.
+      r.veredito = r.contradicao ? 'disputa' : 'fonte';
+      r.motivo = 'O trecho citado existe em ' + path + '.' + (r.contradicao ? aviso : ' Não há resposta esperada para comparar: confira você se é isso mesmo.');
+      return r;
+    }
     var mesmoDoc = path === q.esperado.path || (q.esperado.citacao && citacaoExiste(q.esperado.citacao, hay));
     var nums = numerosDe(q.esperado.resposta), got = numerosDe(resp.resposta); // o número tem de estar na RESPOSTA, não só na citação
     var numerosOk = nums.every(function (n) { return got.indexOf(n) >= 0; });
-    if (mesmoDoc && numerosOk) { r.veredito = 'certa'; r.motivo = 'Fonte conferida no arquivo certo.'; }
-    else if (mesmoDoc) { r.veredito = 'parcial'; r.motivo = 'Arquivo certo, mas faltou ' + nums.filter(function (n) { return got.indexOf(n) < 0; }).join(', ') + ' na resposta.'; }
-    else { r.veredito = 'parcial'; r.motivo = 'Respondeu com outro arquivo (' + path + '). Pode ser uma contradição entre documentos.'; }
+    if (mesmoDoc && numerosOk) { r.veredito = 'certa'; r.motivo = 'Fonte conferida no arquivo certo.' + aviso; }
+    else if (mesmoDoc) { r.veredito = 'parcial'; r.motivo = 'Arquivo certo, mas faltou ' + nums.filter(function (n) { return got.indexOf(n) < 0; }).join(', ') + ' na resposta.' + aviso; }
+    else { r.veredito = 'parcial'; r.motivo = 'Respondeu com outro arquivo (' + path + ').' + (aviso || ' Pode ser uma contradição entre documentos.'); }
     return r;
   }
+  /** Veredito que conta como "com fonte" numa pergunta da equipe (rodadas antigas gravaram "certa"). */
+  function comFonte(v) { return v === 'fonte' || v === 'disputa' || v === 'certa'; }
   function resumoProva(resultados) {
     var ger = resultados.filter(function (x) { return x.q.esperado; });
     var certas = ger.filter(function (x) { return x.av.veredito === 'certa'; }).length;
@@ -1258,7 +1339,9 @@
     ger.forEach(function (x) { var a = x.q.area || 'geral'; porArea[a] = porArea[a] || { total: 0, certas: 0 }; porArea[a].total++; if (x.av.veredito === 'certa') porArea[a].certas++; });
     return { total: ger.length, certas: certas, rotas: rotas, nota: ger.length ? Math.round(100 * certas / ger.length) : 0, porArea: porArea,
       proprias: resultados.filter(function (x) { return !x.q.esperado; }).length,
-      propriasComFonte: resultados.filter(function (x) { return !x.q.esperado && x.av.veredito === 'certa'; }).length };
+      propriasComFonte: resultados.filter(function (x) { return !x.q.esperado && comFonte(x.av.veredito); }).length,
+      // respostas apoiadas num trecho que outro documento contradiz (geradas ou da equipe)
+      emDisputa: resultados.filter(function (x) { return x.av && x.av.contradicao; }).length };
   }
   /** Itens para o conserto do índice: documentos cujas perguntas não chegaram ao arquivo certo. */
   function itensConserto(resultados, state) {
@@ -1297,7 +1380,13 @@
       var doc = Object.assign({}, d, { md: t, pg: null, avisos: (d.avisos || []).slice() });
       if (!t && !d.duplicadoDe) doc.avisos.push('O texto deste documento não veio no .zip.');
       doc.reaberto = true;
-      return finalizaDoc(doc);
+      // A cópia ficou fora do .zip (sem texto): segue marcada como cópia do mesmo original (COR-117).
+      if (d.duplicadoDe) doc.copiaFixa = d.duplicadoDe;
+      finalizaDoc(doc);
+      // O texto guardado no .zip ganhou título (e pode ter saído com contatos ocultos): o hash recalculado
+      // não é o do arquivo original. Guarda o que estava salvo para reconhecer o mesmo arquivo arrastado de novo.
+      if (d.hash && (d.duplicadoDe || !doc.semTexto)) doc.hashSalvo = d.hash;
+      return doc;
     });
     return { empresa: estado.empresa || {}, opcoes: estado.opcoes || {}, indiceExtra: estado.indiceExtra || {}, contradicoes: estado.contradicoes || [],
       contradicoesConferidas: !!estado.contradicoesConferidas, perguntasProprias: estado.perguntasProprias || [], docs: docs, geradoEm: estado.geradoEm || '' };
@@ -1307,7 +1396,7 @@
     (antes || []).forEach(function (d) { mapA[d.nome] = d; });
     (depois || []).forEach(function (d) { mapD[d.nome] = d; });
     var novos = [], alterados = [], removidos = [];
-    Object.keys(mapD).forEach(function (n) { if (!mapA[n]) novos.push(n); else if (mapA[n].hash !== mapD[n].hash) alterados.push(n); });
+    Object.keys(mapD).forEach(function (n) { if (!mapA[n]) novos.push(n); else if (!mesmaVersao(mapA[n], mapD[n])) alterados.push(n); });
     Object.keys(mapA).forEach(function (n) { if (!mapD[n]) removidos.push(n); });
     return { novos: novos, alterados: alterados, removidos: removidos };
   }
@@ -1342,7 +1431,7 @@
         var s = rd.resumo;
         h.push('<h2>Prova ' + (i + 1) + (rd.tipo === 'depois' ? ' (depois do conserto do índice)' : '') + ' — ' + s.certas + ' de ' + s.total + ' certas · arquivo certo em ' + s.rotas + ' de ' + s.total + '</h2><p class="mut">Modelo: ' + escapeHTML(rd.modelo) + '. A prova simula como um modelo acha e responde pela estrutura; não é o próprio Claude Code.</p>');
         h.push('<table><tr><th>Pergunta</th><th>Veredito</th><th>Resposta e fonte</th></tr>' + rd.resultados.map(function (x) {
-          var cls = x.av.veredito === 'certa' ? 'ok' : 'no';
+          var cls = x.av.veredito === 'certa' || x.av.veredito === 'fonte' ? 'ok' : 'no';
           return '<tr><td>' + escapeHTML(x.q.pergunta) + '</td><td class="' + cls + '">' + escapeHTML(VEREDITOS[x.av.veredito] || x.av.veredito) + '<br><span class="mut">' + escapeHTML(x.av.motivo) + '</span></td><td>' + escapeHTML(x.resp ? x.resp.resposta : '—') + (x.resp && x.resp.citacao ? '<br><span class="mut">“' + escapeHTML(x.resp.citacao) + '” — <code>' + escapeHTML(x.resp.arquivo || '') + '</code></span>' : '') + '</td></tr>';
         }).join('') + '</table>');
       });
@@ -1350,7 +1439,8 @@
     h.push('<p class="mut" style="margin-top:28px">Os documentos foram lidos no navegador. Para a IA foram só trechos, com CPF, cartões, senhas, chaves, e-mails e telefones ocultados.</p></main></body></html>');
     return h.join('');
   }
-  var VEREDITOS = { certa: 'Certa, com fonte', parcial: 'Em parte', nao_achou: 'Não achou', inventou: 'Fonte não confere' };
+  var VEREDITOS = { certa: 'Certa, com fonte', parcial: 'Em parte', nao_achou: 'Não achou', inventou: 'Fonte não confere',
+    fonte: 'Com fonte conferida', disputa: 'Com fonte, mas os documentos discordam' };
 
   // ───────────────────────── cliente OpenRouter (do teste-agente-ia, com espera para os grátis)
   var OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -1458,6 +1548,7 @@
     parseCsv: parseCsv, fromCsv: fromCsv, fromXlsx: fromXlsx, fromDocx: fromDocx, fromPptx: fromPptx, fromHtml: fromHtml, fromSubtitles: fromSubtitles,
     fromPlainText: fromPlainText, fromPdfPages: fromPdfPages, joinPdfPages: joinPdfPages,
     detectKind: detectKind, motivoNaoLido: motivoNaoLido, lerArquivo: lerArquivo, finalizaDoc: finalizaDoc, secoes: secoes, marcaDuplicados: marcaDuplicados,
+    hashBytes: hashBytes, mesmaVersao: mesmaVersao, contradicaoDaResposta: contradicaoDaResposta, comFonte: comFonte, vaiProCerebro: vaiProCerebro,
     cpfValido: cpfValido, cnpjValido: cnpjValido, luhn: luhn, findSensitive: findSensitive, maskSensitive: maskSensitive, textoParaIA: textoParaIA,
     areaSlug: areaSlug, sugereArea: sugereArea, trechoParaIA: trechoParaIA,
     fichamentoMessages: fichamentoMessages, ocrMessages: ocrMessages, contradicoesMessages: contradicoesMessages,

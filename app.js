@@ -237,6 +237,7 @@
     if (items.length > 150) { toast('São muitos arquivos de uma vez (' + items.length + '). Vou ler os 150 primeiros.', true); items = items.slice(0, 150); }
     var i = 0, novos = 0;
     var chain = Promise.resolve();
+    if (!opts.dentroDeZip) { jaEstavam = 0; trocados = []; }
     items.forEach(function (it) {
       chain = chain.then(function () {
         i++;
@@ -268,14 +269,43 @@
     return chain.then(function () {
       E.marcaDuplicados(S.docs);
       var falhou = naoLidos.length ? (naoLidos.length === 1 ? '1 arquivo não pôde ser lido (veja na tabela).' : naoLidos.length + ' arquivos não puderam ser lidos (veja na tabela).') : '';
-      status(novos ? E.plural(novos, 'documento lido', 'documentos lidos') + '. ' + falhou : (naoLidos.length ? 'Nenhum documento novo foi lido. ' + falhou : ''));
+      var extra = (trocados.length ? (trocados.length === 1 ? trocados[0] + ' entrou no lugar da versão que estava no cérebro reaberto. ' : trocados.length + ' documentos entraram no lugar das versões que estavam no cérebro reaberto. ') : '') +
+        (jaEstavam ? (jaEstavam === 1 ? '1 arquivo já estava na lista (não entrou de novo). ' : jaEstavam + ' arquivos já estavam na lista (não entraram de novo). ') : '');
+      status(novos ? E.plural(novos, 'documento lido', 'documentos lidos') + '. ' + extra + falhou : ((jaEstavam || naoLidos.length) ? 'Nenhum documento novo foi lido. ' + extra + falhou : ''));
       invalidaProva();
       renderDocs(); salva();
     });
   }
+  var jaEstavam = 0, trocados = [];
   function entra(doc, opts) {
-    var igual = S.docs.filter(function (d) { return d.nome === doc.nome && d.hash === doc.hash; })[0];
-    if (igual) { status(doc.nome + ' já estava na lista.'); return 0; }
+    var mesmoNome = S.docs.filter(function (d) { return d.nome === doc.nome; });
+    var igual = mesmoNome.filter(function (d) { return E.mesmaVersao(d, doc); })[0];
+    // .zip gerado antes de a ferramenta guardar a identidade do arquivo: um escaneado que volta com o mesmo nome
+    // de um documento reaberto já transcrito é o mesmo arquivo (nunca troca o transcrito por um sem transcrição).
+    if (!igual && doc.semTexto) igual = mesmoNome.filter(function (d) { return d.reaberto && !d.hashFonte && Object.keys(d.transcritas || {}).length; })[0];
+    if (igual) {
+      // É o mesmo arquivo: não entra de novo. Se o documento da lista tinha página escaneada esperando o
+      // arquivo original (depois de recarregar a página ou de reabrir o .zip), os bytes passam para ele.
+      var b = bytesPorDoc.get(doc.id);
+      if (b) { bytesPorDoc.delete(doc.id); if (!bytesPorDoc.has(igual.id)) bytesPorDoc.set(igual.id, b); }
+      if (!igual.hashFonte && doc.hashFonte) igual.hashFonte = doc.hashFonte;
+      jaEstavam++;
+      return 0;
+    }
+    var antigo = mesmoNome.filter(function (d) { return d.reaberto && !d.copiaFixa; })[0];
+    if (antigo) {
+      // Mesmo nome, conteúdo diferente, e o da lista veio do cérebro reaberto: é a versão nova do documento.
+      doc.area = antigo.area; doc.areaSugerida = false; doc.entrouNoLugar = true;
+      S.docs[S.docs.indexOf(antigo)] = doc;
+      S.docs = S.docs.filter(function (d) { return d.copiaFixa !== antigo.id; }); // a cópia era da versão antiga
+      bytesPorDoc.delete(antigo.id);
+      if (S.indiceExtra) delete S.indiceExtra[antigo.id];
+      var nAntes = (S.contradicoes || []).length;
+      S.contradicoes = (S.contradicoes || []).filter(function (c) { return c.a.docId !== antigo.id && c.b.docId !== antigo.id; });
+      if (S.contradicoes.length !== nAntes) S.contradicoesConferidas = false; // o que a versão antiga contradizia precisa ser conferido de novo
+      trocados.push(doc.nome);
+      return 1;
+    }
     var preset = opts.areas && opts.areas[doc.nome];
     var slugs = S.empresa.areas.map(function (a) { return a.slug; });
     doc.area = preset && slugs.indexOf(E.areaSlug(preset)) >= 0 ? E.areaSlug(preset) : E.sugereArea(doc, S.empresa.areas);
@@ -289,13 +319,13 @@
       var docs = ents.filter(function (e) { return e.bytes && !/(^|\/)\./.test(e.path.replace(/^.*\//, '')); });
       var items = docs.map(function (e) { return { name: e.path, getBytes: function () { return Promise.resolve(e.bytes); } }; });
       var antes = S.docs.length;
-      return adicionar(items, opts).then(function () { return S.docs.length - antes; });
+      return adicionar(items, Object.assign({}, opts, { dentroDeZip: true })).then(function () { return Math.max(0, S.docs.length - antes); });
     });
   }
   function reabre(ents, nome) {
     try {
       var st = E.lerCerebroZip(ents);
-      antesDoReabrir = st.docs.map(function (d) { return { nome: d.nome, hash: d.hash }; });
+      antesDoReabrir = st.docs.filter(function (d) { return !d.duplicadoDe; }).map(versaoDe);
       S = novoEstado();
       S.empresa = st.empresa; S.docs = st.docs; S.opcoes = st.opcoes || S.opcoes; S.indiceExtra = st.indiceExtra || {};
       S.contradicoes = st.contradicoes || []; S.contradicoesConferidas = st.contradicoesConferidas; S.perguntasProprias = st.perguntasProprias || [];
@@ -308,6 +338,8 @@
     } catch (e) { toast(e.message, true); }
   }
   function invalidaProva() { S.prova = { perguntas: null, rodadas: [] }; }
+  // o que identifica a versão de um documento (para "o que mudou")
+  function versaoDe(d) { return { nome: d.nome, hash: d.hash, hashFonte: d.hashFonte || '', hashSalvo: d.hashSalvo || '', semTexto: !!d.semTexto }; }
 
   function renderDocs() {
     var body = $('#docs-body'); if (!body) return;
@@ -339,7 +371,8 @@
       if (ocN) tag(E.plural(ocN, 'dado sensível ocultado', 'dados sensíveis ocultados') + ' (' + Object.keys(oc).map(function (k) { return oc[k] + ' ' + ({ cpf: 'CPF', cartao: 'cartão', chave: 'chave', senha: 'senha' }[k] || k); }).join(', ') + ')', 'tag-ok');
       var cont = (d.sensiveis && ((d.sensiveis.email || 0) + (d.sensiveis.telefone || 0))) || 0; if (cont) tag(E.plural(cont, 'e-mail/telefone', 'e-mails/telefones') + ' (não vão para a IA)', 'tag-info');
       if (d.anoMaisRecente && d.anoMaisRecente < new Date().getFullYear() - 1) tag('ano mais recente citado: ' + d.anoMaisRecente + ' — pode estar desatualizado', 'tag-warn');
-      if (d.semTexto && !esc.length) tag('sem texto', 'tag-bad');
+      if (d.semTexto && !esc.length && !d.duplicadoDe) tag('sem texto — fica de fora', 'tag-bad');
+      if (d.entrouNoLugar) tag('versão nova: entrou no lugar da que estava no cérebro reaberto', 'tag-info');
       (d.avisos || []).forEach(function (a) { tag(a, 'tag-warn'); });
       if (d.fich) tag('fichado', 'tag-ok');
       td3.appendChild(tags);
@@ -369,14 +402,15 @@
     $$('.plate-tab').forEach(function (t) { var n = parseInt(t.getAttribute('data-step'), 10); t.disabled = (n === 2 && !S.empresa.nome) || (n >= 3 && !brainPronto()); });
   }
   function renderResumoDocs() {
-    var bar = $('#docs-summary'); var ativos = S.docs.filter(function (d) { return !d.duplicadoDe; });
+    var bar = $('#docs-summary'); var ativos = S.docs.filter(E.vaiProCerebro);
     bar.hidden = !S.docs.length; bar.textContent = '';
     function stat(n, txt) { var s = el('span', 'stat'); s.appendChild(el('b', null, fmt(n))); s.appendChild(document.createTextNode(' ' + txt)); bar.appendChild(s); }
     stat(ativos.length, ativos.length === 1 ? 'documento' : 'documentos');
     stat(ativos.reduce(function (a, d) { return a + (d.tokens || 0); }, 0), 'tokens (≈)');
     var esc = ativos.reduce(function (a, d) { return a + (d.escaneadas || []).filter(function (p) { return !(d.transcritas || {})[p]; }).length; }, 0); if (esc) stat(esc, esc === 1 ? 'página escaneada' : 'páginas escaneadas');
     var oc = ativos.reduce(function (a, d) { var o = d.ocultados || {}; return a + Object.keys(o).reduce(function (x, k) { return x + o[k]; }, 0); }, 0); if (oc) stat(oc, oc === 1 ? 'dado sensível ocultado' : 'dados sensíveis ocultados');
-    var dup = S.docs.length - ativos.length; if (dup) stat(dup, dup === 1 ? 'cópia deixada de fora' : 'cópias deixadas de fora');
+    var dup = S.docs.filter(function (d) { return d.duplicadoDe; }).length; if (dup) stat(dup, dup === 1 ? 'cópia deixada de fora' : 'cópias deixadas de fora');
+    var vazios = S.docs.length - ativos.length - dup; if (vazios) stat(vazios, vazios === 1 ? 'arquivo sem texto (fica de fora)' : 'arquivos sem texto (ficam de fora)');
     var semArea = ativos.filter(function (d) { return !d.area; }).length; if (semArea) stat(semArea, 'em "Geral" (sem área)');
   }
   function abreDoc(d) {
@@ -400,7 +434,7 @@
     box.hidden = !pend.length;
     if (!pend.length) return;
     var com = pend.filter(function (x) { return x.ok; }).length;
-    $('#ocr-desc').textContent = E.plural(pend.length, 'página é imagem', 'páginas são imagens') + ' (PDF escaneado ou foto): não têm texto para ler. Um modelo de leitura de imagem transcreve cada uma; confira depois os números e nomes.' + (com < pend.length ? ' ' + (pend.length - com) + ' delas vieram de um cérebro reaberto ou de antes de recarregar a página: arraste o arquivo original de novo para transcrever.' : '');
+    $('#ocr-desc').textContent = E.plural(pend.length, 'página é imagem', 'páginas são imagens') + ' (PDF escaneado ou foto): ' + (pend.length === 1 ? 'não tem texto para ler. Um modelo de leitura de imagem transcreve a página' : 'não têm texto para ler. Um modelo de leitura de imagem transcreve cada uma') + '; confira depois os números e nomes.' + (com < pend.length ? ' ' + (pend.length === 1 ? 'Ela veio' : (pend.length - com === 1 ? '1 delas veio' : (pend.length - com) + ' delas vieram')) + ' de um cérebro reaberto ou de antes de recarregar a página: arraste o arquivo original de novo para transcrever.' : '');
     $('#ocr-btn').textContent = 'Transcrever ' + E.plural(com, 'página', 'páginas');
     $('#ocr-btn').disabled = !com;
     ApiKeyManager.renderVisionPicker('vision-model-select');
@@ -445,9 +479,10 @@
 
   // ───────────────────────── prancha III — o cérebro
   var brainAtual = null, arquivoAtual = 'CLAUDE.md';
+  // As opções moram no estado (S.opcoes); as caixas só refletem. Ler as caixas aqui desfazia o clique:
+  // a tela era redesenhada a partir do estado ANTES de o estado saber do clique (COR-116).
   function monta() {
-    S.opcoes.agentsMd = $('#opt-agents').checked;
-    S.opcoes.ocultarContatos = $('#opt-contatos').checked;
+    S.opcoes = S.opcoes || { agentsMd: false, ocultarContatos: false };
     brainAtual = E.montaCerebro(S);
     return brainAtual;
   }
@@ -543,7 +578,7 @@
     }
     var m = b.medidas;
     card(m.raiz.linhas < E.LIMITE_LINHAS ? 'ok' : 'warn', 'CLAUDE.md da raiz', m.raiz.linhas + ' linhas', '≈' + fmt(m.raiz.tokens) + ' tokens em toda conversa. Meta oficial: menos de 200 linhas.');
-    var ativos = S.docs.filter(function (d) { return !d.duplicadoDe; });
+    var ativos = S.docs.filter(E.vaiProCerebro);
     card('ok', 'Documentos', fmt(ativos.length), '≈' + fmt(m.totalTokensDocs) + ' tokens, lidos só quando o Claude abre o arquivo.');
     var oc = { cpf: 0, cartao: 0, chave: 0, senha: 0 }; ativos.forEach(function (d) { Object.keys(d.ocultados || {}).forEach(function (k) { oc[k] = (oc[k] || 0) + d.ocultados[k]; }); });
     var ocN = oc.cpf + oc.cartao + oc.chave + oc.senha;
@@ -557,7 +592,7 @@
     card(cs.length ? 'bad' : (S.contradicoesConferidas ? 'ok' : 'warn'), 'Contradições', S.contradicoesConferidas ? fmt(cs.length) : '—', S.contradicoesConferidas ? (cs.length ? 'Resolva antes de confiar: lista abaixo e em base/contradicoes.md.' : 'Nenhuma entre os documentos fichados.') : 'A busca roda depois do fichamento.');
     m.alertas.forEach(function (a) { card('bad', 'Atenção', '!', a); });
     if (S.reaberto && antesDoReabrir) {
-      var mud = E.oQueMudou(antesDoReabrir, S.docs.map(function (d) { return { nome: d.nome, hash: d.hash }; }));
+      var mud = E.oQueMudou(antesDoReabrir, S.docs.filter(function (d) { return !d.duplicadoDe; }).map(versaoDe));
       card('ok', 'Desde o cérebro anterior', '+' + mud.novos.length, (mud.novos.length ? 'Novos: ' + mud.novos.slice(0, 6).join(', ') + (mud.novos.length > 6 ? '…' : '') + '. ' : '') + (mud.alterados.length ? 'Alterados: ' + mud.alterados.join(', ') + '. ' : '') + (mud.removidos.length ? 'Removidos: ' + mud.removidos.join(', ') + '.' : '') || 'Nada mudou ainda.');
     }
     if (cs.length) {
@@ -739,9 +774,11 @@
       ol.appendChild(li);
     });
     var ult = S.prova.rodadas[S.prova.rodadas.length - 1];
-    desenhaPrancha($('#prova-plate'), b, ult ? ult.resultados.map(function (x) { return { areaSlug: areaDaRota(x, b), ok: x.av.veredito === 'certa' }; }) : null);
+    desenhaPrancha($('#prova-plate'), b, ult ? ult.resultados.map(function (x) { return { areaSlug: areaDaRota(x, b), ok: respostaBoa(x) }; }) : null);
     renderResultados();
   }
+  // ✓ só para a resposta com fonte conferida e sem contradição conhecida (gerada: certa; da equipe: com fonte)
+  function respostaBoa(x) { return (x.av.veredito === 'certa' || x.av.veredito === 'fonte' || (!x.q.esperado && x.av.veredito === 'certa')) && !x.av.contradicao; }
   function areaDaRota(x, b) {
     var p = (x.resp && x.resp.arquivo) || (x.rota && x.rota[0]) || (x.q.esperado && x.q.esperado.path) || '';
     var m = /^areas\/([^/]+)\//.exec(p); return m ? m[1] : '';
@@ -782,7 +819,7 @@
         c2 = c2.then(function () {
           if (ctrl.signal.aborted) return;
           var grupo = grupos[k], rota = k ? k.split('|') : [];
-          if (!rota.length) { grupo.forEach(function (q) { resultados.push({ q: q, rota: [], resp: null, av: E.avaliaResposta(q, [], null, textosIA) }); }); return; }
+          if (!rota.length) { grupo.forEach(function (q) { resultados.push({ q: q, rota: [], resp: null, av: E.avaliaResposta(q, [], null, textosIA, S) }); }); return; }
           feitos++;
           st.textContent = 'O leitor está respondendo (' + feitos + ' de ' + keys.filter(Boolean).length + ' grupos de perguntas)…';
           var files = rota.map(function (p) { return { path: p, texto: E.clip(textosIA[p], 14000) }; });
@@ -790,7 +827,7 @@
           return or.chatJSON({ model: model, messages: E.leitorMessages(files, numeradas), maxTokens: 16000, temperature: 0, reasoning: 'low', signal: ctrl.signal,
             onWait: function (ms) { st.textContent = 'O modelo pediu uma pausa (limite de uso). Continuo em ' + Math.round(ms / 1000) + ' s…'; } }).then(function (res) {
             var resp = E.parseRespostas(res.obj);
-            grupo.forEach(function (q, j) { resultados.push({ q: q, rota: rota, resp: resp[j + 1] || null, av: E.avaliaResposta(q, rota, resp[j + 1] || null, textosIA) }); });
+            grupo.forEach(function (q, j) { resultados.push({ q: q, rota: rota, resp: resp[j + 1] || null, av: E.avaliaResposta(q, rota, resp[j + 1] || null, textosIA, S) }); });
           });
         });
       });
@@ -825,12 +862,17 @@
       card(s.rotas === s.total ? 'ok' : 'warn', 'Chegou ao arquivo certo', s.rotas + ' de ' + s.total, 'O roteador só viu os CLAUDE.md, como o Claude Code.');
       Object.keys(s.porArea).forEach(function (a) { var x = s.porArea[a]; var nome = (S.empresa.areas.filter(function (y) { return y.slug === a; })[0] || { nome: a === 'geral' ? 'Geral' : a }).nome; card(x.certas === x.total ? 'ok' : 'warn', 'Área: ' + nome, x.certas + ' de ' + x.total); });
     }
-    if (s.proprias) card(s.propriasComFonte === s.proprias ? 'ok' : 'warn', 'Perguntas da equipe', s.propriasComFonte + ' de ' + s.proprias, 'Respondidas com o trecho conferido no arquivo.');
+    if (s.proprias) card(s.propriasComFonte === s.proprias ? 'ok' : 'warn', 'Perguntas da equipe', s.propriasComFonte + ' de ' + s.proprias, 'Com o trecho conferido no arquivo. Aqui a ferramenta confere a fonte, não se a resposta está certa.');
+    if (s.emDisputa) card('bad', 'Respostas em disputa', String(s.emDisputa), 'O trecho citado é contradito por outro documento. Resolva as contradições (Prancha III) e rode a prova de novo.');
     var nota = el('p', 'hint'); nota.textContent = 'A prova simula, com o modelo ' + ult.modelo + ', como um modelo acha e responde pela estrutura. Não é o próprio Claude Code: serve para achar índice fraco, documento faltando e contradição.';
     sc.appendChild(nota);
     ult.resultados.forEach(function (x) {
       var li = el('li', 'result v-' + x.av.veredito);
-      var v = el('span', 'verdict'); v.appendChild(icon(x.av.veredito === 'certa' ? 'i-check' : 'i-x')); v.appendChild(document.createTextNode(E.VEREDITOS[x.av.veredito] || x.av.veredito)); li.appendChild(v);
+      // rodadas gravadas antes da correção marcavam "certa" nas perguntas da equipe: o rótulo certo é "com fonte"
+      var ved = (!x.q.esperado && x.av.veredito === 'certa') ? 'fonte' : x.av.veredito;
+      li.className = 'result v-' + ved;
+      var v = el('span', 'verdict'); v.appendChild(icon(ved === 'certa' || ved === 'fonte' ? 'i-check' : 'i-x')); v.appendChild(document.createTextNode(E.VEREDITOS[ved] || ved)); li.appendChild(v);
+      if (x.av.contradicao && ved !== 'disputa') { var v2 = el('span', 'verdict verdict-dispute'); v2.appendChild(icon('i-x')); v2.appendChild(document.createTextNode('os documentos discordam')); li.appendChild(v2); }
       li.appendChild(el('h4', null, x.q.pergunta));
       if (x.resp && x.resp.resposta) li.appendChild(el('p', null, x.resp.resposta));
       if (x.resp && x.resp.citacao) {
@@ -901,7 +943,7 @@
   }
 
   // ───────────────────────── apagar dados e sair
-  var wipeArmed = 0;
+  var wipeArmed = 0, AVISO_APAGADO = 'cerebro-ia_apagado';
   function apagaTudo() {
     var btn = $('#wipe-btn');
     if (!wipeArmed) { btn.textContent = 'Toque de novo para apagar'; wipeArmed = setTimeout(function () { wipeArmed = 0; btn.textContent = 'Apagar meus dados deste navegador'; }, 4000); return; }
@@ -911,9 +953,11 @@
     try { ApiKeyManager.clearAllKeys(); } catch (e) {}
     S = novoEstado(); bytesPorDoc.clear(); naoLidos = []; antesDoReabrir = null; brainAtual = null;
     dbLimpa().then(function () {
-      btn.textContent = 'Apagar meus dados deste navegador';
+      // Zerar só o estado deixava na TELA os documentos, o nome da empresa e a prova de quem apagou:
+      // quem entrasse em seguida, na mesma aba, via tudo (COR-118). Recarregar a página leva junto a tela e a memória.
+      try { sessionStorage.setItem(AVISO_APAGADO, '1'); } catch (e) { /* sem sessionStorage: só não mostra o aviso */ }
       var lo = $('#logout-btn'); if (lo) lo.click();
-      toast('Tudo apagado deste navegador: documentos, chave e sessão.');
+      location.reload();
     });
   }
 
@@ -959,8 +1003,8 @@
     $('#fich-btn').addEventListener('click', fichar);
     $('#fich-stop').addEventListener('click', function () { if (ctrlAtual) ctrlAtual.abort(); });
     $('#fich-model-change').addEventListener('click', function () { $('#manage-keys-btn').click(); });
-    $('#opt-agents').addEventListener('change', function () { renderCerebro(); salva(); });
-    $('#opt-contatos').addEventListener('change', function () { renderCerebro(); salva(); });
+    $('#opt-agents').addEventListener('change', function () { S.opcoes.agentsMd = this.checked; renderCerebro(); salva(); });
+    $('#opt-contatos').addEventListener('change', function () { S.opcoes.ocultarContatos = this.checked; renderCerebro(); salva(); });
     $('#dl-zip').addEventListener('click', baixaZip);
     $('#prova-zip').addEventListener('click', baixaZip);
     $('#dl-projetos').addEventListener('click', baixaProjetos);
@@ -988,6 +1032,7 @@
       if (saved && saved.empresa && Array.isArray(saved.docs)) {
         S = Object.assign(novoEstado(), saved);
         S.prova = S.prova && Array.isArray(S.prova.rodadas) ? S.prova : { perguntas: null, rodadas: [] };
+        if (S.reaberto && Array.isArray(S.reaberto.antes)) antesDoReabrir = S.reaberto.antes;
       }
       renderEmpresa(); atualizaChip();
       irPara(S.step && S.docs.length ? Math.min(S.step, brainPronto() ? 4 : 2) : (S.empresa.nome ? Math.min(S.step || 1, 2) : 1));
@@ -1013,6 +1058,7 @@
   window.addEventListener('maestria:app-ready', wire);
   document.addEventListener('DOMContentLoaded', function () {
     portaria();
+    try { if (sessionStorage.getItem(AVISO_APAGADO)) { sessionStorage.removeItem(AVISO_APAGADO); toast('Tudo apagado deste navegador: documentos, chave e sessão.'); } } catch (e) { /* ok */ }
     quandoApp();
     var app = $('#app-screen');
     if (app && window.MutationObserver) new MutationObserver(quandoApp).observe(app, { attributes: true, attributeFilter: ['class'] });

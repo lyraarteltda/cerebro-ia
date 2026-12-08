@@ -353,6 +353,9 @@ const ApiKeyManager = (function() {
 
     setupKeyScreenButtons();
     updateContinueButton();
+    // O gate chama renderInputs() toda vez que mostra a tela da chave. O seletor de modelo era desenhado só uma
+    // vez: depois de "Apagar meus dados" ele seguia mostrando o modelo de antes, e o app já usava o padrão (COR-120).
+    if (cid === 'key-inputs') renderModelPicker('key-model-select');
   }
 
   function updateContinueButton() {
