@@ -507,11 +507,13 @@
       : 'Sem chave, o cérebro já sai com o índice pelos títulos e seções de cada documento. O fichamento (fatos, regras e decisões com a citação conferida), as contradições e a prova precisam da sua chave da OpenRouter — há modelos grátis.';
     var ul = $('#fich-list'); ul.textContent = '';
     alvos.forEach(function (d) {
-      var li = el('li'), st = el('span', 'st ' + (d.fich ? 'st-ok' : ''), d.fich ? '✓' : '·');
+      var falhou = !d.fich && d.fichErro;
+      var li = el('li'), st = el('span', 'st ' + (d.fich ? 'st-ok' : falhou ? 'st-bad' : ''), d.fich ? '✓' : falhou ? '✗' : '·');
       li.appendChild(st);
       var t = el('span', null, d.fich ? d.fich.titulo : d.nome);
       li.appendChild(t);
       if (d.fich) li.appendChild(el('small', null, ' — ' + E.plural(d.fich.fatos.length + d.fich.regras.length, 'fato/regra', 'fatos/regras') + (d.descartados && d.descartados.length ? ', ' + d.descartados.length + ' descartado(s)' : '')));
+      else if (falhou) li.appendChild(el('small', null, ' — ' + d.fichErro));
       ul.appendChild(li);
     });
   }
@@ -537,12 +539,16 @@
             d.fich = r.fich; d.descartados = r.descartados;
             if (!d.area && r.fich.area) { d.area = r.fich.area; d.areaSugerida = true; }
             E.finalizaDoc(d);
+            delete d.fichErro;
             n++; bar.style.width = Math.round(100 * n / alvos.length) + '%';
             marcaFich(d, 'ok'); salva();
+            // O quadro de conferência acompanha o fichamento: antes ele dizia «0 de 8 — ainda não feito»
+            // por minutos enquanto a lista ao lado já mostrava os ✓ (cerebro-ia, aceitação de 09/12).
+            try { renderChecks(monta()); } catch (x) { /* o quadro volta a ser montado no fim */ }
           }, function (e) {
             if (e && e.aborted) return;
             if (e && (e.fatal || e.httpStatus === 401 || e.httpStatus === 402 || e.httpStatus === 404)) fatal = e;
-            else { falhas++; n++; marcaFich(d, 'bad', e && e.message); }
+            else { falhas++; n++; d.fichErro = (e && e.message) || 'erro ao fichar'; marcaFich(d, 'bad', d.fichErro); salva(); }
           });
       });
     });
@@ -568,8 +574,12 @@
     var st = lis[i].querySelector('.st');
     st.className = 'st ' + (estado === 'ok' ? 'st-ok' : estado === 'bad' ? 'st-bad' : 'st-run');
     st.textContent = estado === 'ok' ? '✓' : estado === 'bad' ? '✗' : '…';
-    if (estado === 'bad' && msg) { var sm = lis[i].querySelector('small') || el('small'); sm.textContent = ' — ' + msg; lis[i].appendChild(sm); }
-    if (estado === 'ok' && d.fich) { lis[i].querySelector('span:not(.st)').textContent = d.fich.titulo; }
+    var antigo = lis[i].querySelector('small'); if (antigo && estado !== 'bad') antigo.remove();
+    if (estado === 'bad' && msg) { var sm = antigo || el('small'); sm.textContent = ' — ' + msg; lis[i].appendChild(sm); }
+    if (estado === 'ok' && d.fich) {
+      lis[i].querySelector('span:not(.st)').textContent = d.fich.titulo;
+      lis[i].appendChild(el('small', null, ' — ' + E.plural(d.fich.fatos.length + d.fich.regras.length, 'fato/regra', 'fatos/regras')));
+    }
   }
   function renderChecks(b) {
     var box = $('#checks'); box.textContent = '';

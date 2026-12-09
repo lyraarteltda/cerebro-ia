@@ -1470,34 +1470,48 @@
     function oneCall(req, body) {
       if (req.signal && req.signal.aborted) return Promise.reject(abortError());
       var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, opts.timeoutMs || 170000);
+      // Quem decide «tempo esgotado» é o nosso relógio, não o tipo do erro: o Chrome rejeita a leitura do
+      // corpo cortada com AbortError, mas outros caminhos (e outros navegadores) entregam TypeError.
+      var expirou = false;
+      var timer = setTimeout(function () { expirou = true; ctrl.abort(); }, opts.timeoutMs || 170000);
       var onAbort = function () { ctrl.abort(); };
       if (req.signal) req.signal.addEventListener('abort', onAbort);
       var headers = { 'Authorization': 'Bearer ' + opts.key, 'Content-Type': 'application/json' };
       if (opts.referer) headers['HTTP-Referer'] = opts.referer;
       if (opts.title) headers['X-Title'] = opts.title; // só ASCII
       function done() { clearTimeout(timer); if (req.signal) req.signal.removeEventListener('abort', onAbort); }
+      // A OpenRouter devolve os cabeçalhos em ~2 s e segura o corpo (espaços de keep-alive) enquanto o
+      // modelo pensa; o tempo esgotado — e o «Parar» do membro — quase sempre caem na LEITURA do corpo.
+      // Antes, só a falha do fetch passava pela tradução: o corte durante r.text() chegava à tela como
+      // «signal is aborted without reason» (em inglês) e o Parar virava «erro» do documento. Agora o
+      // fetch e a leitura do corpo caem no mesmo tratamento (cerebro-ia, aceitação de 09/12).
       return fetchImpl(OPENROUTER_URL, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl.signal }).then(function (r) {
-        return r.text().then(function (txt) {
-          done();
-          if (!r.ok) {
-            var msg = ''; try { var j = JSON.parse(txt); msg = (j.error && (j.error.message || j.error)) || ''; } catch (e) {}
-            var err = new Error(friendlyError(r.status, String(msg), body.model));
-            err.httpStatus = r.status; err.retryable = (r.status === 429 || r.status >= 500); err.fatal = (r.status === 401 || r.status === 402 || r.status === 404);
-            throw err;
-          }
-          var data = tryParse(txt) || {}, choice = (data.choices && data.choices[0]) || {}, content = (choice.message && choice.message.content) || '', usage = data.usage || {};
-          if (data.error) { var e2 = new Error(friendlyError(data.error.code || 500, String(data.error.message || ''), body.model)); e2.retryable = true; throw e2; }
-          stats.chamadas += 1;
-          if (typeof usage.cost === 'number') stats.custo += usage.cost;
-          stats.tokensEntrada += usage.prompt_tokens || 0; stats.tokensSaida += usage.completion_tokens || 0;
-          return { texto: String(content || ''), custo: usage.cost || 0, usage: usage, fim: choice.finish_reason || '' };
-        });
+        return r.text().then(function (txt) { return { r: r, txt: txt }; });
+      }).then(function (x) {
+        done();
+        var r = x.r, txt = x.txt;
+        if (!r.ok) {
+          var msg = ''; try { var j = JSON.parse(txt); msg = (j.error && (j.error.message || j.error)) || ''; } catch (e) {}
+          var err = new Error(friendlyError(r.status, String(msg), body.model));
+          err.httpStatus = r.status; err.retryable = (r.status === 429 || r.status >= 500); err.fatal = (r.status === 401 || r.status === 402 || r.status === 404);
+          throw err;
+        }
+        var data = tryParse(txt) || {}, choice = (data.choices && data.choices[0]) || {}, content = (choice.message && choice.message.content) || '', usage = data.usage || {};
+        if (data.error) { var e2 = new Error(friendlyError(data.error.code || 500, String(data.error.message || ''), body.model)); e2.retryable = true; throw e2; }
+        stats.chamadas += 1;
+        if (typeof usage.cost === 'number') stats.custo += usage.cost;
+        stats.tokensEntrada += usage.prompt_tokens || 0; stats.tokensSaida += usage.completion_tokens || 0;
+        return { texto: String(content || ''), custo: usage.cost || 0, usage: usage, fim: choice.finish_reason || '' };
       }, function (err) {
         done();
         if (req.signal && req.signal.aborted) throw abortError();
-        var e = new Error(err && err.name === 'AbortError' ? 'O modelo demorou demais para responder (mais de ' + Math.round((opts.timeoutMs || 170000) / 1000) + ' s).' : 'Falha de rede ao falar com a OpenRouter. Verifique a sua conexão.');
-        e.retryable = true; throw e;
+        var tempo = expirou || !!(err && err.name === 'AbortError');
+        var e = new Error(tempo
+          ? 'O modelo demorou demais para responder (mais de ' + Math.round((opts.timeoutMs || 170000) / 1000) + ' s). Tente de novo ou escolha outro modelo.'
+          : 'Falha de rede ao falar com a OpenRouter. Verifique a sua conexão.');
+        // Tempo esgotado não se repete sozinho (seriam até 3 × 170 s parados): o membro decide refazer
+        // (o «Fichar o que falta» refaz só o que faltou). Falha de rede, sim, tenta de novo.
+        e.timeout = tempo; e.retryable = !tempo; throw e;
       });
     }
     function chat(req) {
