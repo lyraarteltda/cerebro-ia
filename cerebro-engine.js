@@ -634,6 +634,10 @@
     return out;
   }
   var ROTULO_OCULTO = { cpf: '[CPF oculto]', cnpj: '[CNPJ]', cartao: '[cartão oculto]', chave: '[chave oculta]', senha: '[senha oculta]', email: '[e-mail]', telefone: '[telefone]' };
+  // Nome de cada tipo de dado oculto, no singular e no plural: «1 CPF», «2 chaves», «2 cartões». Um só lugar para a
+  // linha do documento, o quadro de conferência e o relatório (antes: «2 chave» e «1 cpf» — aceitação de 10/12).
+  var NOME_TIPO = { cpf: ['CPF', 'CPFs'], cnpj: ['CNPJ', 'CNPJs'], cartao: ['cartão', 'cartões'], chave: ['chave', 'chaves'], senha: ['senha', 'senhas'], email: ['e-mail', 'e-mails'], telefone: ['telefone', 'telefones'] };
+  function rotuloOculto(tipo, n) { var r = NOME_TIPO[tipo]; return n + ' ' + (r ? (n === 1 ? r[0] : r[1]) : tipo); }
   /** Mascara os tipos pedidos. tipos = {cpf:true,...}. A senha guarda o rótulo ("Senha do sistema: [senha oculta]"). */
   function maskSensitive(text, tipos) {
     var s = String(text || ''), hits = findSensitive(s), out = '', pos = 0, cont = {};
@@ -930,6 +934,7 @@
   }
   /** O trecho citado existe no texto? (acentos, pontuação e espaços não contam; reticências dividem; 80% contínuo serve) */
   function citacaoExiste(quote, haystackNorm) {
+    quote = semEscapes(quote); // "\\n" literal do modelo = quebra de linha (COR-126)
     var q = normText(quote);
     if (q.length < 8) return false;
     if (haystackNorm.indexOf(q) !== -1) return true;
@@ -950,7 +955,11 @@
     }
     return false;
   }
-  function str(v, n) { return clip(clean(v), n || 400); }
+  // O modelo às vezes devolve a quebra de linha ESCAPADA DUAS VEZES dentro do JSON ("\\n"): depois do parse fica
+  // a barra + n como texto. Uma citação de duas linhas seguidas do documento virava «trecho não existe» e a tela
+  // mostrava o "\n" cru (aceitação de 10/12, COR-126). Só texto do modelo passa por aqui.
+  function semEscapes(s) { return String(s || '').replace(/\\r\\n|\\[nr]/g, '\n').replace(/\\t/g, ' '); }
+  function str(v, n) { return clip(semEscapes(clean(v)), n || 400); }
   function arr(v) { return Array.isArray(v) ? v : []; }
   /** Confere o fichamento contra o texto do documento. Itens sem citação real vão para descartados. */
   function confereFichamento(obj, doc, areas) {
@@ -1133,7 +1142,7 @@
       d.paginas ? 'paginas: ' + d.paginas : '',
       'convertido_em: ' + hoje(),
       Object.keys(d.transcritas || {}).length ? 'paginas_transcritas_por_ia: [' + Object.keys(d.transcritas).join(', ') + ']' : '',
-      (d.ocultados && Object.keys(d.ocultados).length) ? 'dados_ocultados: ' + yamlStr(Object.keys(d.ocultados).map(function (k) { return d.ocultados[k] + ' ' + k; }).join(', ')) : '',
+      (d.ocultados && Object.keys(d.ocultados).length) ? 'dados_ocultados: ' + yamlStr(Object.keys(d.ocultados).map(function (k) { return rotuloOculto(k, d.ocultados[k]); }).join(', ')) : '',
       '---'].filter(Boolean).join('\n');
     var corpo = state.opcoes && state.opcoes.ocultarContatos ? maskSensitive(d.md, CONTATOS).text : d.md;
     if (!/^#\s/.test(corpo)) corpo = '# ' + (d.fich && d.fich.titulo || d.titulo) + '\n\n' + corpo;
@@ -1413,9 +1422,11 @@
     h.push('<h2>Documentos</h2><table><tr><th>Arquivo</th><th>Área</th><th>Situação</th></tr>' + state.docs.map(function (d) {
       var sit = [];
       if (d.duplicadoDe) sit.push('cópia de outro arquivo (ficou de fora)');
-      if ((d.escaneadas || []).length) sit.push((d.escaneadas.length - Object.keys(d.transcritas || {}).length) + ' página(s) escaneada(s) sem transcrição');
-      if (Object.keys(d.transcritas || {}).length) sit.push(Object.keys(d.transcritas).length + ' página(s) transcrita(s) por IA — confira');
-      if (d.ocultados && Object.keys(d.ocultados).length) sit.push('dados ocultados: ' + Object.keys(d.ocultados).map(function (k) { return d.ocultados[k] + ' ' + k; }).join(', '));
+      // Contagem zero não vai para o relatório, e os nomes saem como na tela («1 CPF», não «1 cpf») — aceitação de 10/12.
+      var nTransc = Object.keys(d.transcritas || {}).length, nPend = (d.escaneadas || []).length - nTransc;
+      if (nPend > 0) sit.push(plural(nPend, 'página escaneada sem transcrição', 'páginas escaneadas sem transcrição'));
+      if (nTransc) sit.push(plural(nTransc, 'página transcrita por IA — confira', 'páginas transcritas por IA — confira'));
+      if (d.ocultados && Object.keys(d.ocultados).length) sit.push('dados ocultados: ' + Object.keys(d.ocultados).map(function (k) { return rotuloOculto(k, d.ocultados[k]); }).join(', '));
       if (d.fich) sit.push(plural(d.fich.fatos.length + d.fich.regras.length, 'fato/regra conferido', 'fatos/regras conferidos'));
       if ((d.descartados || []).length) sit.push(plural(d.descartados.length, 'item descartado', 'itens descartados') + ' (citação não encontrada)');
       return '<tr><td><code>' + escapeHTML(d.nome) + '</code></td><td>' + escapeHTML(d.area || 'geral') + '</td><td>' + escapeHTML(sit.join(' · ') || 'ok') + '</td></tr>';
@@ -1557,7 +1568,7 @@
 
   return {
     VERSAO_ESTADO: VERSAO_ESTADO, LIMITE_LINHAS: LIMITE_LINHAS, TIPOS: TIPOS, AREAS_PADRAO: AREAS_PADRAO, VEREDITOS: VEREDITOS,
-    clean: clean, clip: clip, normText: normText, tokens: tokens, escapeHTML: escapeHTML, slugify: slugify, hash53: hash53, hoje: hoje, dataBR: dataBR, plural: plural,
+    clean: clean, clip: clip, normText: normText, tokens: tokens, escapeHTML: escapeHTML, slugify: slugify, hash53: hash53, hoje: hoje, dataBR: dataBR, plural: plural, rotuloOculto: rotuloOculto,
     decodeText: decodeText, readZip: readZip, writeZip: writeZip, crc32: crc32, isZip: isZip, isPdf: isPdf,
     parseCsv: parseCsv, fromCsv: fromCsv, fromXlsx: fromXlsx, fromDocx: fromDocx, fromPptx: fromPptx, fromHtml: fromHtml, fromSubtitles: fromSubtitles,
     fromPlainText: fromPlainText, fromPdfPages: fromPdfPages, joinPdfPages: joinPdfPages,

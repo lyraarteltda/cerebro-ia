@@ -368,7 +368,7 @@
       if (esc.length) tag(E.plural(esc.length, 'página escaneada', 'páginas escaneadas') + (bytesPorDoc.has(d.id) ? ' (transcrever abaixo)' : ' (arraste o arquivo de novo para transcrever)'), 'tag-warn');
       var tr2 = Object.keys(d.transcritas || {}).length; if (tr2) tag(E.plural(tr2, 'página transcrita', 'páginas transcritas') + ' por IA — confira', 'tag-info');
       var oc = d.ocultados || {}, ocN = Object.keys(oc).reduce(function (a, k) { return a + oc[k]; }, 0);
-      if (ocN) tag(E.plural(ocN, 'dado sensível ocultado', 'dados sensíveis ocultados') + ' (' + Object.keys(oc).map(function (k) { return oc[k] + ' ' + ({ cpf: 'CPF', cartao: 'cartão', chave: 'chave', senha: 'senha' }[k] || k); }).join(', ') + ')', 'tag-ok');
+      if (ocN) tag(E.plural(ocN, 'dado sensível ocultado', 'dados sensíveis ocultados') + ' (' + Object.keys(oc).map(function (k) { return E.rotuloOculto(k, oc[k]); }).join(', ') + ')', 'tag-ok');
       var cont = (d.sensiveis && ((d.sensiveis.email || 0) + (d.sensiveis.telefone || 0))) || 0; if (cont) tag(E.plural(cont, 'e-mail/telefone', 'e-mails/telefones') + ' (não vão para a IA)', 'tag-info');
       if (d.anoMaisRecente && d.anoMaisRecente < new Date().getFullYear() - 1) tag('ano mais recente citado: ' + d.anoMaisRecente + ' — pode estar desatualizado', 'tag-warn');
       if (d.semTexto && !esc.length && !d.duplicadoDe) tag('sem texto — fica de fora', 'tag-bad');
@@ -592,7 +592,7 @@
     card('ok', 'Documentos', fmt(ativos.length), '≈' + fmt(m.totalTokensDocs) + ' tokens, lidos só quando o Claude abre o arquivo.');
     var oc = { cpf: 0, cartao: 0, chave: 0, senha: 0 }; ativos.forEach(function (d) { Object.keys(d.ocultados || {}).forEach(function (k) { oc[k] = (oc[k] || 0) + d.ocultados[k]; }); });
     var ocN = oc.cpf + oc.cartao + oc.chave + oc.senha;
-    card(ocN ? 'warn' : 'ok', 'Dados sensíveis ocultados', fmt(ocN), ocN ? [oc.cpf ? oc.cpf + ' CPF' : '', oc.cartao ? oc.cartao + ' cartão' : '', oc.senha ? oc.senha + ' senha' : '', oc.chave ? oc.chave + ' chave' : ''].filter(Boolean).join(' · ') + '. Saíram dos arquivos e da IA.' : 'Nenhum CPF, cartão, senha ou chave nos documentos.');
+    card(ocN ? 'warn' : 'ok', 'Dados sensíveis ocultados', fmt(ocN), ocN ? ['cpf', 'cartao', 'senha', 'chave'].filter(function (k) { return oc[k]; }).map(function (k) { return E.rotuloOculto(k, oc[k]); }).join(' · ') + '. Saíram dos arquivos e da IA.' : 'Nenhum CPF, cartão, senha ou chave nos documentos.');
     var pend = pendentesOcr().length;
     if (pend) card('warn', 'Páginas escaneadas', fmt(pend), 'Sem transcrição ainda: o texto delas não está no cérebro. Volte à Prancha II para transcrever.');
     var fich = ativos.filter(function (d) { return d.fich; }).length, total = ativos.filter(function (d) { return !d.semTexto; }).length;
