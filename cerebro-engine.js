@@ -618,9 +618,9 @@
     function add(tipo, a, b) { hits.push({ tipo: tipo, inicio: a, fim: b, valor: s.slice(a, b) }); }
     RE_SEGREDOS.forEach(function (r) { r.re.lastIndex = 0; var m; while ((m = r.re.exec(s))) add(r.tipo, m.index, m.index + m[0].length); });
     var m;
-    var reCpf = /(?<![\d.\/-])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d.\/-])/g;
+    var reCpf = /(?<![\d.\/-])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d\/-])(?!\.\d)/g; // COR-141: o ponto final da frase não é mais número
     while ((m = reCpf.exec(s))) if (cpfValido(m[0])) add('cpf', m.index, m.index + m[0].length);
-    var reCnpj = /(?<![\d.\/-])\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?![\d.\/-])/g;
+    var reCnpj = /(?<![\d.\/-])\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?![\d\/-])(?!\.\d)/g;
     while ((m = reCnpj.exec(s))) if (cnpjValido(m[0])) add('cnpj', m.index, m.index + m[0].length);
     var reCard = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g;
     while ((m = reCard.exec(s))) if (luhn(m[0]) && !cpfValido(m[0]) && !cnpjValido(m[0])) add('cartao', m.index, m.index + m[0].length);
